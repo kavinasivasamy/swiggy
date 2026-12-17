@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit Restaurant{% else %}Submit a Campus Restaurant{% endif %} | CampusCircle{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px; margin:0 auto;">
+    <h1 style="margin-top:0;">{% if mode == 'edit' %}Edit Restaurant Details{% else %}Recommend a Campus Restaurant{% endif %}</h1>
+    <p class="muted">
+        {% if mode == 'edit' %}
+            Update your community-submitted restaurant details.
+        {% else %}
+            Share a trusted campus eatery! Submissions are marked <strong>Community Submitted</strong> and enter the <strong>Pending</strong> verification queue.
+        {% endif %}
+    </p>
+
+    <form method="post" action="{% if mode == 'edit' %}{{ url_for('restaurants.edit_restaurant', restaurant_id=restaurant.id) }}{% else %}{{ url_for('restaurants.create_restaurant') }}{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="form-label" for="name">Restaurant Name</label>
+                <input class="form-control" id="name" name="name" value="{{ form_data.get('name', '') }}" required placeholder="e.g., Hostel 7 Midnight Canteen">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="location">Location / Campus Landmark</label>
+                <input class="form-control" id="location" name="location" value="{{ form_data.get('location', '') }}" required placeholder="e.g., Near Hostel 7 Gate">
+            </div>
+        </div>
+
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="form-label" for="category">Food Category</label>
+                <select class="form-select" id="category" name="category" required>
+                    <option value="">Select category...</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="price_range">Price Range</label>
+                <select class="form-select" id="price_range" name="price_range" required>
+                    <option value="">Select budget...</option>
+                    {% for pr in price_ranges %}
+                        <option value="{{ pr }}" {% if form_data.get('price_range') == pr %}selected{% endif %}>{{ pr }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="favourite_dishes">Favourite Dishes (comma-separated)</label>
+            <input class="form-control" id="favourite_dishes" name="favourite_dishes" value="{{ form_data.get('favourite_dishes', '') }}" required placeholder="e.g., Paneer Roll, Masala Chai, Garlic Maggi">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="description">Restaurant Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3" required placeholder="Describe ambiance, speed, seating, or late-night hours...">{{ form_data.get('description', '') }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="student_recommendation">Your Student Recommendation</label>
+            <textarea class="form-control" id="student_recommendation" name="student_recommendation" rows="2" required placeholder="Why should other students try this spot?">{{ form_data.get('student_recommendation', '') }}</textarea>
+        </div>
+
+        {% if mode == 'create' %}
+        <div class="card" style="background:#fffaf4; border-color:#ffd8b8; margin-bottom:1rem;">
+            <h3 class="card-title" style="font-size:1rem;">Optional: Add Signature Dish for Group Orders</h3>
+            <p class="muted" style="font-size:0.84rem; margin:0.2rem 0 0.75rem;">You can also add more menu items on the restaurant page right after submitting.</p>
+            <div class="grid grid-3" style="align-items:end;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="starter_dish_name">Dish Name</label>
+                    <input class="form-control" id="starter_dish_name" name="starter_dish_name" value="{{ form_data.get('starter_dish_name', '') }}" placeholder="e.g., Double Paneer Roll">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="starter_dish_price">Price (₹)</label>
+                    <input class="form-control" id="starter_dish_price" name="starter_dish_price" type="number" min="1" step="0.5" value="{{ form_data.get('starter_dish_price', '') }}" placeholder="e.g., 110">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label style="display:flex; align-items:center; gap:0.45rem; font-weight:600;">
+                        <input type="checkbox" name="starter_dish_veg" checked> Pure Veg Dish
+                    </label>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex-row">
+            <button type="submit" class="btn btn-primary">{% if mode == 'edit' %}Save Changes{% else %}Submit Restaurant (+20 pts){% endif %}</button>
+            <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

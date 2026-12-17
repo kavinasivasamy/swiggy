@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} | Group Order | CampusCircle{% endblock %}
+{% block content %}
+<div class="card mb-2">
+    <div class="card-header">
+        <div>
+            <div class="flex-row mb-1">
+                <span class="badge {% if group.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">
+                    Status: {{ group.status | upper }}
+                </span>
+                <span class="badge {% if group.restaurant.source_type == 'community' %}badge-community{% else %}badge-sample{% endif %}">
+                    {{ group.restaurant.source_badge }}
+                </span>
+            </div>
+            <h1 style="margin:0;">{{ group.name }}</h1>
+            <p class="muted" style="margin:0.25rem 0 0;">
+                Restaurant: <a href="{{ url_for('restaurants.detail', restaurant_id=group.restaurant.id) }}"><strong>{{ group.restaurant.name }}</strong></a>
+                · Leader: <strong>{{ group.leader.name }}</strong>
+                · Deadline: {{ group.deadline.strftime('%d %b %Y, %I:%M %p') }}
+            </p>
+        </div>
+
+        <div class="flex-row">
+            <span class="invite-box" id="group-invite-code">{{ group.invite_code }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ group.invite_code }}">Copy Code</button>
+            {% if group.order %}
+                <a href="{{ url_for('groups.order_summary', group_id=group.id) }}" class="btn btn-success btn-sm">View Confirmed Receipt</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="flex-row mt-1">
+        <strong style="font-size:0.88rem;">Group Members ({{ bill.member_bills | length }}):</strong>
+        {% for mb in bill.member_bills %}
+            <span class="badge {% if mb.is_leader %}badge-community{% else %}badge-muted{% endif %}">
+                {{ mb.user.name }}{% if mb.is_leader %} (Leader){% endif %}
+            </span>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="split-layout">
+    <!-- LEFT COLUMN: MENU & INDIVIDUAL CARTS -->
+    <div>
+        <div class="card mb-2">
+            <div class="card-header">
+                <h2 class="card-title">1. Select Your Food ({{ group.restaurant.name }})</h2>
+                {% if pay_summary.any_paid and group.status == 'open' %}
+                    <span class="badge badge-pending">Carts Locked (Payments Started)</span>
+                {% endif %}
+            </div>
+
+            {% if group.status == 'open' and not pay_summary.any_paid %}
+                {% if menu_items %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Price</th>
+                                <th>Add to My Cart</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in menu_items %}
+                            <tr>
+                                <td>
+                                    <span class="{% if item.is_veg %}veg-dot{% else %}nonveg-dot{% endif %}"></span>
+                                    <strong>{{ item.name }}</strong>
+                                    {% if item.description %}<div class="muted" style="font-size:0.78rem;">{{ item.description }}</div>{% endif %}
+                                </td>
+                                <td><strong>₹{{ item.price }}</strong></td>
+                                <td>
+                                    <form method="post" action="{{ url_for('groups.add_to_cart', group_id=group.id) }}" class="flex-row">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="menu_item_id" value="{{ item.id }}">
+                                        <input class="form-control" style="width:68px; padding:0.35rem 0.5rem;" type="number" name="quantity" value="1" min="1" max="25" aria-label="Quantity">
+                                        <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <p class="muted">No menu items found for this restaurant.</p>
+                {% endif %}
+            {% elif group.status == 'confirmed' %}
+                <div class="alert alert-success" style="margin-bottom:0;">This group order has been confirmed. Carts are finalized.</div>
+            {% else %}
+                <div class="alert alert-warning" style="margin-bottom:0;">
+                    Carts are locked because payment simulation has begun.
+                    {% if is_leader %}
+                        <form method="post" action="{{ url_for('groups.reset_payments', group_id=group.id) }}" style="margin-top:0.5rem;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">Leader: Reset Payments &amp; Unlock Carts</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2 class="card-title mb-1">2. Individual Member Carts</h2>
+            <p class="muted" style="font-size:0.84rem; margin-top:0;">Each student can view everyone's picks, and only modify their own cart.</p>
+
+            {% for mb in bill.member_bills %}
+            <div style="border:1px solid var(--cc-border); border-radius:12px; padding:0.85rem; margin-bottom:0.85rem; {% if mb.user_id == g.user.id %}border-color:#ffb878; background:#fffcf9;{% endif %}">
+                <div class="flex-row" style="justify-content:space-between; margin-bottom:0.45rem;">
+                    <strong>{{ mb.user.name }}{% if mb.user_id == g.user.id %} (You){% endif %}</strong>
+                    <span>Food Subtotal: <strong>₹{{ mb.food_subtotal }}</strong></span>
+                </div>
+
+                {% if mb['items'] %}
+                    <ul style="list-style:none; padding:0; margin:0;">
+                    {% for ci in mb['items'] %}
+                        <li style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; border-top:1px dashed var(--cc-border); flex-wrap:wrap;">
+                            <span>{{ ci.quantity }} × {{ ci.menu_item.name }} <span class="muted">(₹{{ ci.unit_price }} ea)</span></span>
+                            <div class="flex-row">
+                                <strong>₹{{ ci.line_total }}</strong>
+                                {% if mb.user_id == g.user.id and group.status == 'open' and not pay_summary.any_paid %}
+                                    <form method="post" action="{{ url_for('groups.update_cart_item', group_id=group.id, item_id=ci.id) }}" class="flex-row">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input class="form-control" style="width:58px; padding:0.25rem 0.4rem;" type="number" name="quantity" value="{{ ci.quantity }}" min="0" max="50">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('groups.update_cart_item', group_id=group.id, item_id=ci.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="remove">
+                                        <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="muted" style="font-size:0.84rem;">No items added yet.</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: SMART BILL SPLIT, PAYMENT SIMULATION & CONFIRMATION -->
+    <div>
+        <div class="card mb-2">
+            <h2 class="card-title mb-1">3. Smart Proportional Bill Split</h2>
+            <p class="muted" style="font-size:0.82rem; margin-top:0;">
+                Tax ({{ bill.tax_rate }}%) &amp; Delivery (₹{{ bill.configured_delivery_fee }}) are split proportionally to each student's food subtotal with exact paisa reconciliation.
+            </p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Food</th>
+                            <th>Tax+Del</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mb in bill.member_bills %}
+                        <tr>
+                            <td>
+                                <strong>{{ mb.user.name.split()[0] }}</strong>
+                                <div class="muted" style="font-size:0.75rem;">{{ mb.share_percent }}% share</div>
+                            </td>
+                            <td>₹{{ mb.food_subtotal }}</td>
+                            <td style="font-size:0.82rem;">₹{{ mb.tax_share }} + ₹{{ mb.delivery_share }}</td>
+                            <td><strong>₹{{ mb.final_amount }}</strong></td>
+                            <td>
+                                <span class="badge {% if mb.payment_status == 'Paid' %}badge-paid{% elif mb.payment_status == 'Failed' %}badge-failed{% elif mb.payment_status == 'Pending' %}badge-pending{% else %}badge-muted{% endif %}">
+                                    {{ mb.payment_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:#fafafa;">
+                            <th>Group Total</th>
+                            <th>₹{{ bill.total_food_subtotal }}</th>
+                            <th>₹{{ bill.total_tax }} + ₹{{ bill.total_delivery_fee }}</th>
+                            <th colspan="2" style="color:var(--cc-orange-dark); font-size:1rem;">₹{{ bill.grand_total }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-2" style="border-color:#ffd8b8;">
+            <div class="card-header">
+                <h2 class="card-title">4. Simulated Payment Tracking</h2>
+                <span class="badge badge-sample">Simulated Experience · No Real Money</span>
+            </div>
+
+            <div class="mb-2">
+                <div class="flex-row" style="justify-content:space-between; font-size:0.88rem; margin-bottom:0.35rem;">
+                    <span>Paid: <strong>{{ pay_summary.paid_count }} / {{ pay_summary.paying_count }}</strong> members (₹{{ pay_summary.paid_amount }})</span>
+                    <span>Remaining Unpaid: <strong>₹{{ pay_summary.remaining_amount }}</strong></span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:{{ pay_summary.progress_pct }}%;"></div>
+                </div>
+            </div>
+
+            {% if group.status == 'open' %}
+                {% if my_bill and my_bill.final_amount > 0 %}
+                    {% if my_bill.payment_status == 'Paid' %}
+                        <div class="alert alert-success" style="margin-bottom:0;">
+                            Your simulated payment of <strong>₹{{ my_bill.final_amount }}</strong> is confirmed as <strong>Paid</strong>
+                            ({{ my_bill.payment.transaction_ref }}).
+                        </div>
+                    {% else %}
+                        <p style="font-size:0.9rem; margin-top:0;">
+                            Your payable share: <strong style="color:var(--cc-orange-dark); font-size:1.1rem;">₹{{ my_bill.final_amount }}</strong>
+                        </p>
+                        <form method="post" action="{{ url_for('groups.simulate_payment', group_id=group.id) }}" class="flex-row">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select class="form-select" name="payment_method" style="max-width:175px;">
+                                <option value="Simulated UPI">Simulated UPI</option>
+                                <option value="Simulated Card">Simulated Card</option>
+                                <option value="Simulated Wallet">Simulated Wallet</option>
+                            </select>
+                            <button type="submit" name="outcome" value="Paid" class="btn btn-success">Simulate Payment (Mark Paid)</button>
+                            <button type="submit" name="outcome" value="Failed" class="btn btn-secondary btn-sm">Test Failed State</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p class="muted" style="margin-bottom:0;">Add at least one food item to your cart to unlock your simulated payment button.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2 class="card-title mb-1">5. Group Order Confirmation</h2>
+            {% if group.status == 'confirmed' and group.order %}
+                <div class="alert alert-success">
+                    Order Confirmed via <strong>{{ group.order.checkout_mode }}</strong>!
+                </div>
+                <a href="{{ url_for('groups.order_summary', group_id=group.id) }}" class="btn btn-primary" style="width:100%;">Open Full Order Receipt</a>
+            {% elif bill.grand_total <= 0 %}
+                <div class="alert alert-info" style="margin-bottom:0;">Add food items to the group cart before checking out.</div>
+            {% elif not pay_summary.all_paid %}
+                <div class="alert alert-warning">
+                    <strong>Checkout Locked:</strong> Waiting for all members to complete payment.
+                </div>
+                <button type="button" class="btn btn-primary" style="width:100%;" disabled>Confirm Group Order (Locked)</button>
+            {% else %}
+                <div class="alert alert-success">
+                    All members have completed their simulated payment! Ready for final leader review.
+                </div>
+                {% if is_leader %}
+                    <p class="muted" style="font-size:0.84rem;">
+                        {% if mcp_status.configured %}
+                            Swiggy Food MCP is connected and will submit on confirmation.
+                        {% else %}
+                            Swiggy MCP ordering is unavailable in this environment — this will record a clearly labelled <strong>Simulated Checkout</strong>.
+                        {% endif %}
+                    </p>
+                    <form method="post" action="{{ url_for('groups.confirm_order', group_id=group.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success" style="width:100%;">Confirm Group Order (₹{{ bill.grand_total }})</button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-info" style="margin-bottom:0;">All payments are in! Waiting for group leader <strong>{{ group.leader.name }}</strong> to click final confirmation.</div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

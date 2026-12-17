@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Campus Food Polls | CampusCircle{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-top:0;">
+    <div>
+        <h1 style="margin:0;">Campus Food Polls</h1>
+        <p class="muted" style="margin:0.2rem 0 0;">Can't decide where to order? Suggest restaurants and vote as a group!</p>
+    </div>
+</div>
+
+<div class="split-layout">
+    <div>
+        <h2 style="margin-top:0;">Active &amp; Recent Polls</h2>
+        {% if polls %}
+            {% for p in polls %}
+            <div class="card mb-2">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title"><a href="{{ url_for('polls.detail', poll_id=p.id) }}">{{ p.title }}</a></h3>
+                        <div class="muted" style="font-size:0.84rem;">
+                            Started by {{ p.created_by.name }}
+                            {% if p.group %} · Group: {{ p.group.name }}{% endif %}
+                            · {{ p.votes.count() }} votes
+                        </div>
+                    </div>
+                    <span class="badge {% if p.status == 'finalized' %}badge-verified{% else %}badge-pending{% endif %}">
+                        {{ p.status | capitalize }}
+                    </span>
+                </div>
+                {% if p.description %}
+                    <p style="font-size:0.9rem; margin:0.35rem 0 0.7rem;">{{ p.description }}</p>
+                {% endif %}
+                {% if p.winning_restaurant %}
+                    <div class="alert alert-success" style="padding:0.5rem 0.75rem; margin-bottom:0.75rem;">
+                        Winner: <strong>{{ p.winning_restaurant.name }}</strong>
+                    </div>
+                {% endif %}
+                <a href="{{ url_for('polls.detail', poll_id=p.id) }}" class="btn btn-primary btn-sm">Open &amp; Vote</a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="card muted">No food polls created yet.</div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2 class="card-title mb-1">Start a New Food Poll</h2>
+        <form method="post" action="{{ url_for('polls.create_poll') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label" for="title">Poll Title</label>
+                <input class="form-control" id="title" name="title" required placeholder="e.g., Sunday Night Exam Fuel Poll">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="description">Description (optional)</label>
+                <input class="form-control" id="description" name="description" placeholder="Budget under ₹180 per head">
+            </div>
+            {% if my_groups %}
+            <div class="form-group">
+                <label class="form-label" for="group_id">Link to Group Order (optional)</label>
+                <select class="form-select" id="group_id" name="group_id">
+                    <option value="">Open Campus Poll</option>
+                    {% for grp in my_groups %}
+                        <option value="{{ grp.id }}">{{ grp.name }} ({{ grp.invite_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="form-group">
+                <label class="form-label">Choose Initial Restaurants (select at least 2)</label>
+                <div style="max-height:200px; overflow-y:auto; border:1px solid var(--cc-border); border-radius:10px; padding:0.65rem;">
+                    {% for r in restaurants %}
+                    <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem; font-size:0.9rem;">
+                        <input type="checkbox" name="restaurant_ids" value="{{ r.id }}">
+                        <span>{{ r.name }} <span class="muted">({{ r.category }} · {{ r.price_range }})</span></span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Launch Poll</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

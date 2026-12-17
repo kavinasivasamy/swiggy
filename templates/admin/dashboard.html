@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | CampusCircle{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-top:0;">
+    <div>
+        <h1 style="margin:0;">CampusCircle Admin Dashboard</h1>
+        <p class="muted" style="margin:0.2rem 0 0;">Verify student restaurant submissions, monitor simulated orders, and manage accounts.</p>
+    </div>
+    <span class="badge badge-community">Role: Administrator</span>
+</div>
+
+<div class="grid grid-3 mb-2">
+    <div class="card">
+        <div class="stat-label">Registered Students</div>
+        <div class="stat-value">{{ stats.total_students }}</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Total Restaurants</div>
+        <div class="stat-value">{{ stats.total_restaurants }}</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Pending Verifications</div>
+        <div class="stat-value" style="color:var(--cc-amber);">{{ stats.pending_count }}</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Total Groups</div>
+        <div class="stat-value">{{ stats.total_groups }}</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Completed Simulated Orders</div>
+        <div class="stat-value">{{ stats.completed_orders }}</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Total Simulated Transaction Value</div>
+        <div class="stat-value" style="color:var(--cc-green);">₹{{ stats.total_tx_value }}</div>
+    </div>
+</div>
+
+<div class="card mb-2">
+    <h2 class="card-title mb-1">Pending Restaurant Submissions ({{ pending_restaurants | length }})</h2>
+    {% if pending_restaurants %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Restaurant</th>
+                    <th>Location &amp; Category</th>
+                    <th>Submitted By</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in pending_restaurants %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}"><strong>{{ r.name }}</strong></a>
+                        <div class="muted" style="font-size:0.8rem;">{{ r.favourite_dishes }}</div>
+                    </td>
+                    <td>{{ r.location }}<div class="muted" style="font-size:0.8rem;">{{ r.category }} · {{ r.price_range }}</div></td>
+                    <td>{{ r.submitted_by.name }}</td>
+                    <td>
+                        <div class="flex-row">
+                            <form method="post" action="{{ url_for('admin.update_restaurant_status', restaurant_id=r.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="status" value="Verified">
+                                <button type="submit" class="btn btn-success btn-sm">Verify</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.update_restaurant_status', restaurant_id=r.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="status" value="Rejected">
+                                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="muted">No pending restaurant submissions right now.</p>
+    {% endif %}
+</div>
+
+<div class="card mb-2">
+    <h2 class="card-title mb-1">All Restaurants Verification Control</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Change Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in all_restaurants %}
+                <tr>
+                    <td><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}"><strong>{{ r.name }}</strong></a></td>
+                    <td><span class="badge {% if r.source_type == 'community' %}badge-community{% else %}badge-sample{% endif %}">{{ r.source_badge }}</span></td>
+                    <td><span class="badge {% if r.verification_status == 'Verified' %}badge-verified{% elif r.verification_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">{{ r.verification_status }}</span></td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin.update_restaurant_status', restaurant_id=r.id) }}" class="flex-row">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" name="status" value="Verified" class="btn btn-secondary btn-sm">Verify</button>
+                            <button type="submit" name="status" value="Pending" class="btn btn-secondary btn-sm">Pending</button>
+                            <button type="submit" name="status" value="Rejected" class="btn btn-secondary btn-sm">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title mb-1">User Management</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>College</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Controls</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td><strong>{{ u.name }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.college_name }}</td>
+                    <td><span class="badge {% if u.is_admin %}badge-community{% else %}badge-muted{% endif %}">{{ u.role }}</span></td>
+                    <td><span class="badge {% if u.is_active %}badge-verified{% else %}badge-rejected{% endif %}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+                    <td>
+                        {% if u.id != g.user.id %}
+                        <div class="flex-row">
+                            <form method="post" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-secondary btn-sm">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.toggle_user_role', user_id=u.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-secondary btn-sm">{{ 'Make Student' if u.is_admin else 'Make Admin' }}</button>
+                            </form>
+                        </div>
+                        {% else %}
+                            <span class="muted" style="font-size:0.82rem;">Current Admin</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

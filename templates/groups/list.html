@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Group Orders | CampusCircle{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-top:0;">
+    <div>
+        <h1 style="margin:0;">Smart Group Orders</h1>
+        <p class="muted" style="margin:0.2rem 0 0;">Create a group, share your invite code, order individually, and pay only your fair split.</p>
+    </div>
+    <a href="{{ url_for('groups.create_group') }}" class="btn btn-primary">+ Create Group Order</a>
+</div>
+
+<div class="card mb-2">
+    <h2 class="card-title mb-1">Join an Existing Group Order</h2>
+    <form method="post" action="{{ url_for('groups.join_group') }}" class="flex-row">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control" style="max-width:260px; text-transform:uppercase;" name="invite_code" placeholder="Enter Invite Code (e.g. CC-AB12CD)" required>
+        <button type="submit" class="btn btn-primary">Join Group</button>
+    </form>
+</div>
+
+<div class="section-head">
+    <h2>My Group Orders ({{ groups | length }})</h2>
+</div>
+{% if groups %}
+<div class="grid grid-2">
+    {% for grp in groups %}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title"><a href="{{ url_for('groups.detail', group_id=grp.id) }}">{{ grp.name }}</a></h3>
+                <div class="muted" style="font-size:0.85rem;">{{ grp.restaurant.name }} · Leader: {{ grp.leader.name }}</div>
+            </div>
+            <span class="badge {% if grp.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">
+                {{ grp.status | capitalize }}
+            </span>
+        </div>
+        <div class="flex-row" style="justify-content:space-between; margin-top:0.5rem;">
+            <span class="invite-box" style="font-size:0.88rem; padding:0.3rem 0.65rem;">{{ grp.invite_code }}</span>
+            <span class="muted" style="font-size:0.82rem;">Deadline: {{ grp.deadline.strftime('%d %b, %I:%M %p') }}</span>
+        </div>
+        <div class="flex-row mt-2">
+            <a href="{{ url_for('groups.detail', group_id=grp.id) }}" class="btn btn-primary btn-sm">Open Group Hub</a>
+            {% if grp.order %}
+                <a href="{{ url_for('groups.order_summary', group_id=grp.id) }}" class="btn btn-secondary btn-sm">View Receipt</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card muted">You are not in any group orders yet. Create one or join using a friend's invite code!</div>
+{% endif %}
+{% endblock %}

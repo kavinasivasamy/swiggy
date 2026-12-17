@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Swiggy CampusCircle{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-inner">
+            <a class="brand" href="{{ url_for('main.dashboard') }}">
+                <span class="brand-mark">CC</span>
+                <span>
+                    Swiggy CampusCircle
+                    <span class="brand-sub">Discover Together · Order Together · Pay Separately</span>
+                </span>
+            </a>
+
+            <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Toggle menu">Menu ☰</button>
+
+            <nav id="nav-links" class="nav-links">
+                <a href="{{ url_for('main.dashboard') }}" class="{% if request.endpoint == 'main.dashboard' %}active{% endif %}">Home</a>
+                <a href="{{ url_for('restaurants.list_restaurants') }}" class="{% if request.blueprint == 'restaurants' %}active{% endif %}">Discover</a>
+                {% if g.user %}
+                    <a href="{{ url_for('groups.list_groups') }}" class="{% if request.blueprint == 'groups' and request.endpoint != 'groups.my_orders' %}active{% endif %}">Group Orders</a>
+                    <a href="{{ url_for('groups.my_orders') }}" class="{% if request.endpoint == 'groups.my_orders' %}active{% endif %}">My Orders</a>
+                    <a href="{{ url_for('polls.list_polls') }}" class="{% if request.blueprint == 'polls' %}active{% endif %}">Food Polls</a>
+                    <a href="{{ url_for('ai.chat_page') }}" class="{% if request.blueprint == 'ai' %}active{% endif %}">Campus AI</a>
+                    <a href="{{ url_for('rewards.index') }}" class="{% if request.blueprint == 'rewards' %}active{% endif %}">Rewards</a>
+                    {% if g.user.is_admin %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="{% if request.blueprint == 'admin' %}active{% endif %}">Admin</a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.profile') }}" class="{% if request.endpoint == 'auth.profile' %}active{% endif %}">{{ g.user.name.split()[0] }}</a>
+                    <form action="{{ url_for('auth.logout') }}" method="post" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="nav-link-btn">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="{% if request.endpoint == 'auth.login' %}active{% endif %}">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Student Sign Up</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <strong>Swiggy CampusCircle</strong> — Prototype for College Food Discovery, Smart Group Ordering &amp; Fair Bill Splitting.
+        Payments &amp; rewards shown are simulated prototype experiences (not real money or Swiggy DineCash).
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

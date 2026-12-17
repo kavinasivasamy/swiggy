@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} | CampusCircle{% endblock %}
+{% block content %}
+<div class="card mb-2">
+    <div class="card-header">
+        <div>
+            <div class="flex-row mb-1">
+                <span class="badge {% if restaurant.source_type == 'community' %}badge-community{% else %}badge-sample{% endif %}">{{ restaurant.source_badge }}</span>
+                <span class="badge {% if restaurant.verification_status == 'Verified' %}badge-verified{% elif restaurant.verification_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+                    Verification: {{ restaurant.verification_status }}
+                </span>
+                <span class="badge badge-muted">{{ restaurant.category }}</span>
+                <span class="badge badge-muted">{{ restaurant.price_range }}</span>
+            </div>
+            <h1 style="margin:0;">{{ restaurant.name }}</h1>
+            <p class="muted" style="margin:0.25rem 0 0;">
+                {{ restaurant.location }} · Recommended by <strong>{{ restaurant.submitted_by.name }}</strong> ({{ restaurant.submitted_by.college_name }})
+            </p>
+        </div>
+
+        <div class="flex-row">
+            {% if can_edit %}
+                <a href="{{ url_for('restaurants.edit_restaurant', restaurant_id=restaurant.id) }}" class="btn btn-secondary">Edit Submission</a>
+            {% endif %}
+            {% if g.user and restaurant.verification_status != 'Rejected' %}
+                <a href="{{ url_for('groups.create_group', restaurant_id=restaurant.id) }}" class="btn btn-primary">+ Start Group Order Here</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <p style="margin:0.6rem 0;">{{ restaurant.description }}</p>
+    <div class="alert alert-info" style="margin-bottom:0.4rem;">
+        <strong>Student Tip:</strong> "{{ restaurant.student_recommendation }}"<br>
+        <strong>Favourite Dishes:</strong> {{ restaurant.favourite_dishes }} ·
+        <strong>Average Rating:</strong> ★ {{ restaurant.average_rating if restaurant.average_rating else 'No ratings yet' }} ({{ restaurant.review_count }} reviews)
+    </div>
+</div>
+
+<div class="split-layout">
+    <div>
+        <div class="card mb-2">
+            <div class="card-header">
+                <h2 class="card-title">Menu Items ({{ menu_items | length }})</h2>
+            </div>
+            {% if menu_items %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dish</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in menu_items %}
+                        <tr>
+                            <td>
+                                <span class="{% if item.is_veg %}veg-dot{% else %}nonveg-dot{% endif %}"></span>
+                                <strong>{{ item.name }}</strong>
+                                {% if item.is_trending %}<span class="badge badge-community">Trending</span>{% endif %}
+                                {% if item.description %}<div class="muted" style="font-size:0.8rem;">{{ item.description }}</div>{% endif %}
+                            </td>
+                            <td>{{ item.category }}</td>
+                            <td><strong>₹{{ item.price }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="muted">No menu items listed yet.</p>
+            {% endif %}
+
+            {% if can_edit %}
+            <hr style="border:none; border-top:1px solid var(--cc-border); margin:1rem 0;">
+            <h3 class="card-title" style="font-size:0.98rem;">Add Menu Item</h3>
+            <form method="post" action="{{ url_for('restaurants.add_menu_item', restaurant_id=restaurant.id) }}" class="grid grid-2 mt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input class="form-control" name="name" placeholder="Dish name (e.g., Veg Thali)" required>
+                <input class="form-control" name="price" type="number" min="1" step="0.5" placeholder="Price in ₹ (e.g., 120)" required>
+                <input class="form-control" name="category" placeholder="Category (e.g., Main)" value="Main">
+                <input class="form-control" name="description" placeholder="Short description (optional)">
+                <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; font-weight:600;">
+                    <input type="checkbox" name="is_veg" checked> Vegetarian
+                </label>
+                <button type="submit" class="btn btn-secondary btn-sm">+ Add Dish</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="card mb-2">
+            <h2 class="card-title mb-1">Student Ratings &amp; Reviews</h2>
+            {% if g.user and not user_review and restaurant.verification_status != 'Rejected' %}
+            <form method="post" action="{{ url_for('restaurants.submit_review', restaurant_id=restaurant.id) }}" class="mb-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label" for="rating">Your Rating</label>
+                    <select class="form-select" id="rating" name="rating" required>
+                        <option value="5">★★★★★ (5 - Must Try)</option>
+                        <option value="4">★★★★☆ (4 - Great)</option>
+                        <option value="3">★★★☆☆ (3 - Good)</option>
+                        <option value="2">★★☆☆☆ (2 - Okay)</option>
+                        <option value="1">★☆☆☆☆ (1 - Poor)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="comment">Review Comment</label>
+                    <textarea class="form-control" id="comment" name="comment" rows="2" required placeholder="Share food quality, portion size, and value for money..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Post Review (+15 pts)</button>
+            </form>
+            {% elif user_review %}
+                <div class="alert alert-success">You reviewed this restaurant ({{ user_review.rating }}★).</div>
+            {% endif %}
+
+            {% if reviews %}
+                {% for rev in reviews %}
+                <div style="padding:0.7rem 0; border-top:1px solid var(--cc-border);">
+                    <div class="flex-row" style="justify-content:space-between;">
+                        <strong>{{ rev.user.name }}</strong>
+                        <span class="badge badge-verified">{{ rev.rating }} ★</span>
+                    </div>
+                    <p style="margin:0.3rem 0; font-size:0.9rem;">{{ rev.comment }}</p>
+                    <div class="muted" style="font-size:0.76rem;">{{ rev.user.college_name }} · {{ rev.created_at.strftime('%d %b %Y') }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="muted">No student reviews yet. Be the first to review!</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

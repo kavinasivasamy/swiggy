@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My Profile | CampusCircle{% endblock %}
+{% block content %}
+<div class="split-layout">
+    <div class="card">
+        <div class="card-header">
+            <h1 class="card-title" style="font-size:1.35rem;">Student Profile</h1>
+            <span class="badge badge-community">{{ g.user.role | upper }}</span>
+        </div>
+        <form method="post" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label" for="name">Full Name</label>
+                <input class="form-control" id="name" name="name" value="{{ g.user.name }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="email">College Email</label>
+                <input class="form-control" id="email" value="{{ g.user.email }}" disabled>
+                <div class="form-hint">Email is tied to your CampusCircle identity.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="college_name">College / Campus</label>
+                <input class="form-control" id="college_name" name="college_name" value="{{ g.user.college_name }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+        </form>
+    </div>
+
+    <div>
+        <div class="grid grid-2 mb-2">
+            <div class="card">
+                <div class="stat-label">Prototype Reward Points</div>
+                <div class="stat-value">{{ reward_account.points_balance }} pts</div>
+                <a href="{{ url_for('rewards.index') }}" style="font-size:0.84rem;">View Rewards &rarr;</a>
+            </div>
+            <div class="card">
+                <div class="stat-label">Group Orders Joined</div>
+                <div class="stat-value">{{ groups_joined }}</div>
+                <a href="{{ url_for('groups.list_groups') }}" style="font-size:0.84rem;">My Groups &rarr;</a>
+            </div>
+            <div class="card">
+                <div class="stat-label">Restaurants Shared</div>
+                <div class="stat-value">{{ submitted_count }}</div>
+            </div>
+            <div class="card">
+                <div class="stat-label">Confirmed Orders</div>
+                <div class="stat-value">{{ my_orders_count }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title mb-1">Recent Group Orders</h2>
+            {% if my_groups %}
+                <ul style="list-style:none; padding:0; margin:0;">
+                {% for gm in my_groups %}
+                    <li style="padding:0.55rem 0; border-bottom:1px solid var(--cc-border); display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <a href="{{ url_for('groups.detail', group_id=gm.group.id) }}"><strong>{{ gm.group.name }}</strong></a>
+                            <div class="muted" style="font-size:0.8rem;">{{ gm.group.restaurant.name }} · Code: {{ gm.group.invite_code }}</div>
+                        </div>
+                        <span class="badge {% if gm.group.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">
+                            {{ gm.group.status | capitalize }}
+                        </span>
+                    </li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">You haven't joined any group orders yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Swiggy CampusCircle{% endblock %}
+{% block content %}
+<section class="hero">
+    <div style="flex:1;">
+        {% if g.user %}
+            <span class="badge badge-community mb-1">{{ g.user.college_name }}</span>
+            <h1>Welcome back, {{ g.user.name }}!</h1>
+            <p>Discover student-loved spots, start a hostel group order, and split taxes &amp; delivery fairly to the exact rupee.</p>
+        {% else %}
+            <span class="badge badge-community mb-1">Campus Food Network · India</span>
+            <h1>Discover Together. Order Together. Pay Separately.</h1>
+            <p>CampusCircle connects college students with campus restaurants, smart group ordering, proportional bill splitting, and group food polls.</p>
+        {% endif %}
+
+        <form action="{{ url_for('restaurants.list_restaurants') }}" method="get" class="flex-row mt-2">
+            <input class="form-control" style="max-width:340px;" type="text" name="q" placeholder="Search campus restaurants, dosa, biryani, maggi...">
+            <button type="submit" class="btn btn-primary">Search Restaurants</button>
+        </form>
+    </div>
+
+    <div class="flex-row" style="flex-direction:column; align-items:stretch; min-width:230px;">
+        {% if g.user %}
+            <a href="{{ url_for('groups.create_group') }}" class="btn btn-primary">+ Create Group Order</a>
+            <a href="{{ url_for('groups.list_groups') }}" class="btn btn-secondary">Join Group Order</a>
+            <div class="flex-row" style="justify-content:space-between;">
+                <a href="{{ url_for('groups.my_orders') }}" class="btn btn-secondary btn-sm" style="flex:1;">My Orders ({{ recent_orders | length }})</a>
+                <a href="{{ url_for('rewards.index') }}" class="btn btn-secondary btn-sm" style="flex:1;">My Rewards ({{ reward_points }} pts)</a>
+            </div>
+        {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Register Student Account</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Student Login</a>
+        {% endif %}
+    </div>
+</section>
+
+{% if g.user %}
+<section class="card mb-2" style="padding:0.9rem 1.25rem;">
+    <div class="flex-row" style="justify-content:space-between;">
+        <form action="{{ url_for('groups.join_group') }}" method="post" class="flex-row" style="flex:1;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <strong style="font-size:0.92rem;">Have a friend's invite code?</strong>
+            <input class="form-control" style="max-width:210px;" type="text" name="invite_code" placeholder="e.g. CC-AB12CD" required>
+            <button type="submit" class="btn btn-primary btn-sm">Join Group Order</button>
+        </form>
+        <div class="muted" style="font-size:0.82rem;">
+            <span class="badge {% if mcp_status.configured %}badge-verified{% else %}badge-muted{% endif %}">{{ mcp_status.mode }}</span>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<div class="section-head">
+    <h2>Popular Campus Restaurants</h2>
+    <a href="{{ url_for('restaurants.list_restaurants') }}" style="font-weight:600;">Explore All &rarr;</a>
+</div>
+<div class="grid grid-4">
+    {% for r in popular_restaurants %}
+    <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:0.4rem;">
+            <span class="badge {% if r.source_type == 'community' %}badge-community{% else %}badge-sample{% endif %}">
+                {% if r.source_type == 'community' %}Community{% else %}Sample Swiggy-Style{% endif %}
+            </span>
+            <span class="badge badge-verified">★ {{ r.average_rating if r.average_rating else 'New' }}</span>
+        </div>
+        <h3 class="card-title"><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h3>
+        <div class="muted" style="font-size:0.84rem; margin:0.25rem 0;">{{ r.category }} · {{ r.price_range }}</div>
+        <p class="muted" style="font-size:0.85rem; margin:0.4rem 0 0.8rem;">{{ r.location }}</p>
+        <a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}" class="btn btn-secondary btn-sm" style="width:100%;">View Menu &amp; Order</a>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="section-head">
+    <h2>Student-Recommended Spots</h2>
+    {% if g.user %}
+        <a href="{{ url_for('restaurants.create_restaurant') }}" class="btn btn-secondary btn-sm">+ Add a Campus Spot</a>
+    {% endif %}
+</div>
+<div class="grid grid-2">
+    {% for r in recommended_restaurants %}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title"><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h3>
+                <div class="muted" style="font-size:0.84rem;">{{ r.location }} · {{ r.category }} · {{ r.price_range }}</div>
+            </div>
+            <span class="badge badge-verified">{{ r.verification_status }}</span>
+        </div>
+        <p style="margin:0.4rem 0; font-size:0.9rem;">"{{ r.student_recommendation }}"</p>
+        <div class="muted" style="font-size:0.82rem;">Recommended by <strong>{{ r.submitted_by.name }}</strong> · Top picks: {{ r.favourite_dishes }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="section-head">
+    <h2>Trending Food Items on Campus</h2>
+    <a href="{{ url_for('ai.chat_page') }}" style="font-weight:600;">Ask Campus Food AI &rarr;</a>
+</div>
+<div class="grid grid-3">
+    {% for item in trending_items %}
+    <div class="card">
+        <div class="flex-row" style="justify-content:space-between;">
+            <span class="{% if item.is_veg %}veg-dot{% else %}nonveg-dot{% endif %}" title="{% if item.is_veg %}Veg{% else %}Non-Veg{% endif %}"></span>
+            <strong style="color:var(--cc-orange-dark);">₹{{ item.price }}</strong>
+        </div>
+        <h3 class="card-title mt-1">{{ item.name }}</h3>
+        <div class="muted" style="font-size:0.84rem;">{{ item.restaurant.name }}</div>
+        <p class="muted" style="font-size:0.82rem; margin:0.4rem 0 0.7rem;">{{ item.description }}</p>
+        <a href="{{ url_for('restaurants.detail', restaurant_id=item.restaurant_id) }}" class="btn btn-secondary btn-sm">Open Restaurant</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

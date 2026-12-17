@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Create Group Order | CampusCircle{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px; margin:0 auto;">
+    <h1 style="margin-top:0;">Create a Smart Group Order</h1>
+    <p class="muted">Pick a campus restaurant, set an order deadline, and invite your hostel or project team.</p>
+
+    <form method="post" action="{{ url_for('groups.create_group') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label class="form-label" for="name">Group Name</label>
+            <input class="form-control" id="name" name="name" value="{{ form_data.get('name', '') }}" required placeholder="e.g., Hostel 4 Late Night Cravings">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="restaurant_id">Select Restaurant</label>
+            <select class="form-select" id="restaurant_id" name="restaurant_id" required>
+                <option value="">Choose a restaurant...</option>
+                {% for r in restaurants %}
+                    <option value="{{ r.id }}" {% if preselected_restaurant_id == r.id %}selected{% endif %}>
+                        {{ r.name }} ({{ r.category }} · {{ r.price_range }} · {{ r.source_badge }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="deadline">Group Ordering Deadline</label>
+            <input class="form-control" id="deadline" name="deadline" type="datetime-local" value="{{ form_data.get('deadline', default_deadline) }}" required>
+        </div>
+
+        <div class="grid grid-2">
+            <div class="form-group">
+                <label class="form-label" for="tax_rate">GST / Tax Rate (%)</label>
+                <input class="form-control" id="tax_rate" name="tax_rate" type="number" min="0" max="30" step="0.5" value="{{ form_data.get('tax_rate', '5') }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="delivery_fee">Shared Delivery Fee (₹)</label>
+                <input class="form-control" id="delivery_fee" name="delivery_fee" type="number" min="0" max="500" step="1" value="{{ form_data.get('delivery_fee', '40') }}" required>
+            </div>
+        </div>
+
+        <div class="flex-row">
+            <button type="submit" class="btn btn-primary">Create Group &amp; Generate Invite Code</button>
+            <a href="{{ url_for('groups.list_groups') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

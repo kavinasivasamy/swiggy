@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | CampusCircle{% endblock %}
+{% block content %}
+<div class="card" style="max-width:540px; margin:1.5rem auto;">
+    <h1 style="margin-top:0;">Create Student Account</h1>
+    <p class="muted">Join your college food circle using your campus email address.</p>
+    <form method="post" action="{{ url_for('auth.register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label class="form-label" for="name">Full Name</label>
+            <input class="form-control" id="name" name="name" type="text" value="{{ form_data.get('name', '') }}" required placeholder="e.g., Ananya Verma">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="email">College Email Address</label>
+            <input class="form-control" id="email" name="email" type="email" value="{{ form_data.get('email', '') }}" required placeholder="e.g., ananya@college.edu">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="college_name">College / Campus Name</label>
+            <input class="form-control" id="college_name" name="college_name" type="text" value="{{ form_data.get('college_name', '') }}" required placeholder="e.g., IIT Bombay Campus">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control" id="password" name="password" type="password" minlength="6" required placeholder="Minimum 6 characters">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm Password</label>
+            <input class="form-control" id="confirm_password" name="confirm_password" type="password" minlength="6" required placeholder="Re-enter password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register &amp; Enter CampusCircle</button>
+    </form>
+    <p class="mt-2 muted" style="font-size:0.9rem;">
+        Already registered? <a href="{{ url_for('auth.login') }}">Login here</a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Campus Food AI | CampusCircle{% endblock %}
+{% block content %}
+<div class="card" style="max-width:860px; margin:0 auto;">
+    <div class="card-header">
+        <div>
+            <h1 style="margin:0;">Campus Food AI Assistant</h1>
+            <p class="muted" style="margin:0.2rem 0 0;">Ask for budget meals, veg picks, or group order suggestions grounded in CampusCircle's database.</p>
+        </div>
+        <span class="badge {% if gemini_enabled %}badge-verified{% else %}badge-community{% endif %}">
+            {% if gemini_enabled %}Gemini AI + Grounded Catalog{% else %}Smart Local Fallback Engine{% endif %}
+        </span>
+    </div>
+
+    <div class="flex-row mb-2">
+        {% for prompt in sample_prompts %}
+            <button type="button" class="btn btn-secondary btn-sm" data-ai-prompt="{{ prompt }}">{{ prompt }}</button>
+        {% endfor %}
+    </div>
+
+    <div id="ai-chat-window" class="chat-window mb-2">
+        <div class="chat-msg chat-ai">
+            Hi {{ g.user.name.split()[0] }}! I'm Campus Food AI. Try clicking a prompt above or ask me for budget meals, veg spots, or recommendations for your friend group.
+            <div class="chat-meta">Campus Food AI Ready</div>
+        </div>
+    </div>
+
+    <form id="ai-chat-form" class="flex-row">
+        <input id="ai-question-input" class="form-control" style="flex:1;" type="text" placeholder="Ask e.g. 'Suggest a meal under ₹150'..." required>
+        <button type="submit" class="btn btn-primary">Ask AI</button>
+    </form>
+</div>
+{% endblock %}

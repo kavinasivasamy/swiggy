@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Student Login | CampusCircle{% endblock %}
+{% block content %}
+<div class="split-layout" style="max-width:920px; margin:1.5rem auto;">
+    <div class="card">
+        <h1 style="margin-top:0;">Log in to CampusCircle</h1>
+        <p class="muted">Discover campus restaurants, join group orders, and split bills fairly.</p>
+        <form method="post" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label" for="email">College Email</label>
+                <input class="form-control" id="email" name="email" type="email" value="{{ email }}" required placeholder="student@college.edu">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="password" required placeholder="Enter your password">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+        </form>
+        <p class="mt-2 muted" style="font-size:0.9rem;">
+            New to CampusCircle? <a href="{{ url_for('auth.register') }}">Register with your college email</a>
+        </p>
+    </div>
+
+    <div class="card" style="background:#fffaf4; border-color:#ffd8b8;">
+        <h2 class="card-title">Demo Prototype Accounts</h2>
+        <p class="muted" style="font-size:0.88rem;">Use these seeded accounts or register two new student accounts:</p>
+        <ul style="padding-left:1.1rem; font-size:0.88rem;">
+            <li><strong>Student 1 (Aarav):</strong><br><code>aarav@iitcampus.edu</code> / <code>Campus@123</code></li>
+            <li class="mt-1"><strong>Student 2 (Priya):</strong><br><code>priya@iitcampus.edu</code> / <code>Campus@123</code></li>
+            <li class="mt-1"><strong>Admin Account:</strong><br><code>admin@campuscircle.edu</code> / <code>Admin@123</code></li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

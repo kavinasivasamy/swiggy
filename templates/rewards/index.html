@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Campus Rewards | CampusCircle{% endblock %}
+{% block content %}
+<div class="card mb-2" style="background:linear-gradient(135deg, #fff5ec 0%, #ffffff 70%); border-color:#ffd8b8;">
+    <div class="card-header">
+        <div>
+            <span class="badge badge-sample mb-1">Prototype Points Only — Not Real Swiggy DineCash</span>
+            <h1 style="margin:0;">CampusCircle Rewards</h1>
+            <p class="muted" style="margin:0.25rem 0 0;">Earn prototype points by contributing useful campus food picks, reviews, poll votes, and group orders.</p>
+        </div>
+        <div style="text-align:right;">
+            <div class="stat-label">Available Balance</div>
+            <div class="stat-value" style="color:var(--cc-orange-dark);">{{ account.points_balance }} pts</div>
+            <div class="muted" style="font-size:0.8rem;">Lifetime earned: {{ account.total_earned }} pts</div>
+        </div>
+    </div>
+</div>
+
+<div class="split-layout">
+    <div>
+        <div class="card mb-2">
+            <h2 class="card-title mb-1">Available Prototype Rewards</h2>
+            <div class="grid grid-1">
+                {% for item in catalog %}
+                <div style="border:1px solid var(--cc-border); border-radius:12px; padding:0.9rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <div>
+                        <strong>{{ item.title }}</strong>
+                        <div class="muted" style="font-size:0.84rem;">{{ item.description }}</div>
+                    </div>
+                    <form method="post" action="{{ url_for('rewards.redeem') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="reward_code" value="{{ item.code }}">
+                        <input type="hidden" name="claim_nonce" value="{{ claim_nonce }}-{{ item.code }}">
+                        <button type="submit" class="btn btn-primary btn-sm" {% if account.points_balance < item.cost %}disabled{% endif %}>
+                            Redeem ({{ item.cost }} pts)
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title mb-1">Points Transaction History</h2>
+            {% if transactions %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Activity</th>
+                            <th>Points</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>{{ tx.description }}</td>
+                            <td>
+                                <span class="badge {% if tx.points > 0 %}badge-verified{% else %}badge-pending{% endif %}">
+                                    {% if tx.points > 0 %}+{% endif %}{{ tx.points }} pts
+                                </span>
+                            </td>
+                            <td class="muted" style="font-size:0.82rem;">{{ tx.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="muted">No reward transactions yet. Start by submitting a restaurant or voting in a poll!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title mb-1">How to Earn Points</h2>
+        <ul style="padding-left:1.1rem; line-height:1.9;">
+            <li>Submit a new campus restaurant: <strong>+{{ point_values.restaurant_added }} pts</strong></li>
+            <li>Restaurant verified by Admin: <strong>+{{ point_values.restaurant_verified }} pts</strong></li>
+            <li>Submit a restaurant review: <strong>+{{ point_values.verified_review }} pts</strong></li>
+            <li>Vote in a Campus Food Poll: <strong>+{{ point_values.poll_vote }} pts</strong></li>
+            <li>Complete a Group Order: <strong>+{{ point_values.group_order_completed }} pts</strong></li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

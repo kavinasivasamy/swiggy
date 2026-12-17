@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My Confirmed Orders | CampusCircle{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-top:0;">
+    <div>
+        <h1 style="margin:0;">My Confirmed Group Orders</h1>
+        <p class="muted" style="margin:0.2rem 0 0;">All completed group orders you participated in.</p>
+    </div>
+    <a href="{{ url_for('groups.list_groups') }}" class="btn btn-primary">Manage Group Orders</a>
+</div>
+
+{% if orders %}
+<div class="grid grid-2">
+    {% for ord in orders %}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Order #{{ ord.id }} — {{ ord.group.name }}</h3>
+                <div class="muted" style="font-size:0.85rem;">{{ ord.restaurant.name }} · {{ ord.confirmed_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+            </div>
+            <span class="badge badge-verified">{{ ord.checkout_mode }}</span>
+        </div>
+        <div class="flex-row" style="justify-content:space-between; margin-top:0.6rem;">
+            <span>Grand Total: <strong>₹{{ ord.grand_total }}</strong></span>
+            <a href="{{ url_for('groups.order_summary', group_id=ord.group_id) }}" class="btn btn-secondary btn-sm">View Full Split Receipt</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card muted">No confirmed group orders yet. Start or join a group order to split your next campus meal!</div>
+{% endif %}
+{% endblock %}

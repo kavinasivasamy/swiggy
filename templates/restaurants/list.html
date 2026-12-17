@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Discover Campus Restaurants | CampusCircle{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-top:0;">
+    <div>
+        <h1 style="margin:0;">Campus Restaurant Discovery</h1>
+        <p class="muted" style="margin:0.2rem 0 0;">Community-recommended food joints and clearly labelled sample listings.</p>
+    </div>
+    {% if g.user %}
+        <a href="{{ url_for('restaurants.create_restaurant') }}" class="btn btn-primary">+ Submit a Restaurant</a>
+    {% endif %}
+</div>
+
+<div class="card mb-2">
+    <form method="get" action="{{ url_for('restaurants.list_restaurants') }}" class="grid grid-4" style="align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="q">Search Name or Dish</label>
+            <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="e.g., Dosa, Maggi, Biryani">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="category">Category</label>
+            <select class="form-select" id="category" name="category">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="price_range">Price Range</label>
+            <select class="form-select" id="price_range" name="price_range">
+                <option value="">All Budgets</option>
+                {% for pr in price_ranges %}
+                    <option value="{{ pr }}" {% if selected_price_range == pr %}selected{% endif %}>{{ pr }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex-row">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card mb-2" style="background:#f9fbff; border-color:#cfe2ff;">
+    <div class="flex-row" style="justify-content:space-between;">
+        <div>
+            <strong>Official Swiggy Food MCP Channel:</strong>
+            <span class="muted" style="font-size:0.88rem;">{{ mcp_message }}</span>
+        </div>
+        <span class="badge {% if mcp_status.configured %}badge-verified{% else %}badge-sample{% endif %}">{{ mcp_status.mode }}</span>
+    </div>
+    {% if mcp_results %}
+        <div class="mt-2">
+            {% for m in mcp_results %}
+                <span class="badge badge-verified">{{ m.get('name', 'Swiggy Result') }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+<div class="section-head">
+    <h2>Community-Submitted Restaurants ({{ community_restaurants | length }})</h2>
+    <span class="badge badge-community">Recommended by Students</span>
+</div>
+{% if community_restaurants %}
+<div class="grid grid-3">
+    {% for r in community_restaurants %}
+    <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:0.45rem;">
+            <span class="badge badge-community">Community Submitted</span>
+            <span class="badge {% if r.verification_status == 'Verified' %}badge-verified{% elif r.verification_status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+                {{ r.verification_status }}
+            </span>
+        </div>
+        <h3 class="card-title"><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h3>
+        <div class="muted" style="font-size:0.85rem;">{{ r.location }}</div>
+        <div class="mt-1 mb-1" style="font-size:0.85rem;">
+            <span class="badge badge-muted">{{ r.category }}</span>
+            <span class="badge badge-muted">{{ r.price_range }}</span>
+            <span class="badge badge-verified">★ {{ r.average_rating if r.average_rating else 'New' }} ({{ r.review_count }})</span>
+        </div>
+        <p style="font-size:0.88rem; margin:0.5rem 0;"><strong>Dishes:</strong> {{ r.favourite_dishes }}</p>
+        <p class="muted" style="font-size:0.82rem; margin:0 0 0.75rem;">Recommended by {{ r.submitted_by.name }}</p>
+        <a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}" class="btn btn-primary btn-sm" style="width:100%;">View Details &amp; Menu</a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+    <div class="card muted">No community-submitted restaurants matched your search.</div>
+{% endif %}
+
+<div class="section-head">
+    <h2>Sample Swiggy-Style Listings ({{ sample_restaurants | length }})</h2>
+    <span class="badge badge-sample">Local Prototype Sample Data — Not Live Swiggy API</span>
+</div>
+{% if sample_restaurants %}
+<div class="grid grid-3">
+    {% for r in sample_restaurants %}
+    <div class="card">
+        <div class="flex-row" style="justify-content:space-between; margin-bottom:0.45rem;">
+            <span class="badge badge-sample">Sample Listing (Demo)</span>
+            <span class="badge badge-verified">{{ r.verification_status }}</span>
+        </div>
+        <h3 class="card-title"><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h3>
+        <div class="muted" style="font-size:0.85rem;">{{ r.location }}</div>
+        <div class="mt-1 mb-1" style="font-size:0.85rem;">
+            <span class="badge badge-muted">{{ r.category }}</span>
+            <span class="badge badge-muted">{{ r.price_range }}</span>
+            <span class="badge badge-verified">★ {{ r.average_rating if r.average_rating else 'New' }}</span>
+        </div>
+        <p style="font-size:0.88rem; margin:0.5rem 0;"><strong>Dishes:</strong> {{ r.favourite_dishes }}</p>
+        <p class="muted" style="font-size:0.82rem; margin:0 0 0.75rem;">Curated by {{ r.submitted_by.name }}</p>
+        <a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}" class="btn btn-secondary btn-sm" style="width:100%;">View Details &amp; Menu</a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+    <div class="card muted">No sample listings matched your search.</div>
+{% endif %}
+{% endblock %}

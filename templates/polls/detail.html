@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }} | Food Poll | CampusCircle{% endblock %}
+{% block content %}
+<div class="card mb-2">
+    <div class="card-header">
+        <div>
+            <span class="badge {% if poll.status == 'finalized' %}badge-verified{% else %}badge-pending{% endif %} mb-1">
+                Poll {{ poll.status | upper }}
+            </span>
+            <h1 style="margin:0;">{{ poll.title }}</h1>
+            <p class="muted" style="margin:0.25rem 0 0;">
+                Created by {{ poll.created_by.name }} · Total Votes: <strong>{{ total_votes }}</strong>
+            </p>
+        </div>
+        <a href="{{ url_for('polls.list_polls') }}" class="btn btn-secondary btn-sm">&larr; All Polls</a>
+    </div>
+    {% if poll.description %}<p>{{ poll.description }}</p>{% endif %}
+
+    {% if poll.status == 'finalized' and poll.winning_restaurant %}
+    <div class="alert alert-success flex-row" style="justify-content:space-between;">
+        <span><strong>Winning Restaurant:</strong> {{ poll.winning_restaurant.name }} ({{ poll.winning_restaurant.category }})</span>
+        <a href="{{ url_for('groups.create_group', restaurant_id=poll.winning_restaurant.id) }}" class="btn btn-primary btn-sm">Start Group Order with Winner</a>
+    </div>
+    {% elif leading_option %}
+    <div class="alert alert-info">
+        <strong>Currently Leading:</strong> {{ leading_option.option.restaurant.name }} with {{ leading_option.votes }} vote(s) ({{ leading_option.percent }}%).
+    </div>
+    {% endif %}
+</div>
+
+<div class="split-layout">
+    <div class="card">
+        <h2 class="card-title mb-1">Vote for a Restaurant</h2>
+        {% if user_vote %}
+            <div class="alert alert-success">You already voted for <strong>{{ user_vote.option.restaurant.name }}</strong> (1 vote per member).</div>
+        {% endif %}
+
+        {% for stat in option_stats %}
+        <div style="border:1px solid var(--cc-border); border-radius:12px; padding:0.9rem; margin-bottom:0.85rem;">
+            <div class="flex-row" style="justify-content:space-between; margin-bottom:0.4rem;">
+                <div>
+                    <strong>{{ stat.option.restaurant.name }}</strong>
+                    <div class="muted" style="font-size:0.82rem;">{{ stat.option.restaurant.category }} · {{ stat.option.restaurant.price_range }} · Suggested by {{ stat.option.suggested_by.name }}</div>
+                </div>
+                <span class="badge badge-community">{{ stat.votes }} votes ({{ stat.percent }}%)</span>
+            </div>
+            <div class="progress-track mb-1">
+                <div class="progress-fill" style="width:{{ stat.percent }}%; background:var(--cc-orange);"></div>
+            </div>
+            {% if poll.status == 'open' and not user_vote %}
+            <form method="post" action="{{ url_for('polls.vote', poll_id=poll.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="option_id" value="{{ stat.option.id }}">
+                <button type="submit" class="btn btn-primary btn-sm">Vote for This (+10 pts)</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div>
+        {% if poll.status == 'open' and available_restaurants %}
+        <div class="card mb-2">
+            <h2 class="card-title mb-1">Suggest Another Restaurant</h2>
+            <form method="post" action="{{ url_for('polls.suggest_option', poll_id=poll.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <select class="form-select" name="restaurant_id" required>
+                        <option value="">Select restaurant...</option>
+                        {% for r in available_restaurants %}
+                            <option value="{{ r.id }}">{{ r.name }} ({{ r.category }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary" style="width:100%;">+ Add to Poll</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if poll.status == 'open' and can_finalize %}
+        <div class="card" style="border-color:#ffd8b8;">
+            <h2 class="card-title mb-1">Leader Controls</h2>
+            <p class="muted" style="font-size:0.86rem;">Ready to lock voting and pick the winning restaurant?</p>
+            <form method="post" action="{{ url_for('polls.finalize', poll_id=poll.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success" style="width:100%;">Finalize Winning Restaurant</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
